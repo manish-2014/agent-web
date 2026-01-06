@@ -1,0 +1,43 @@
+
+{% include "fragments/breadcrumbs.html" %}
+<h1 class="text-xl font-semibold mb-4">Project {{ project-id }} : {{title}} </h1>
+
+<!-- ─ Tabs -->
+<div class="flex gap-2 mb-4">
+    <button
+            hx-get="/ui/fragments/project/{{ project-id }}/session"
+            hx-target="#tab-content"
+            hx-swap="innerHTML"
+            class="px-3 py-1 bg-indigo-600 text-white rounded">
+        Session
+    </button>
+
+    <button
+            hx-get="/ui/fragments/project/{{ project-id }}/tasks"
+            hx-target="#tab-content"
+            hx-swap="innerHTML"
+            class="px-3 py-1 bg-indigo-600 text-white rounded">
+        Tasks
+    </button>
+</div>
+
+<!-- ─ Fragment container stays forever -->
+<div id="tab-content"
+     hx-get="/ui/fragments/project/{{ project-id }}/session"
+     hx-trigger="load"
+     hx-swap="innerHTML">
+    <div class="text-gray-500">Loading…</div>
+</div>
+
+<!-- ─ Project-level actions -->
+<div class="flex gap-4 mt-6">
+    <button
+            hx-delete="/ui/projects/{{ project-id }}"
+            hx-confirm="Delete this project permanently?"
+            hx-target="#main"
+            hx-swap="innerHTML"
+            class="px-3 py-1 bg-red-600 text-white rounded">
+        🗑 Delete project
+    </button>
+</div>
+

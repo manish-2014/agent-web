@@ -1,0 +1,15 @@
+{% include "fragments/breadcrumbs.html" %}
+<div class="mb-6">
+    <h1 class="text-2xl font-bold">{{ organization.name }}</h1>
+    <p class="text-gray-600 mt-2">{{ organization.description }}</p>
+    <div class="mt-4 text-sm text-gray-500">
+        Created: {{ organization.created_at }}
+    </div>
+</div>
+
+<div id="domain-content"
+     hx-get="/ui/fragments/organizations/{{ org_id }}/domains?limit=10&offset=0"
+     hx-trigger="load"
+     hx-swap="innerHTML">
+    <div class="text-gray-500">Loading domains…</div>
+</div>

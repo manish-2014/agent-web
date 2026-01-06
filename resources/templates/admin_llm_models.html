@@ -1,0 +1,21 @@
+{% extends "layout.html" %}
+{% block title %}Admin - LLM Management{% endblock %}
+
+{% block body %}
+{% include "fragments/breadcrumbs.html" %}
+<h1 class="text-xl font-semibold mb-4">LLM Management</h1>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div id="llm-models-container"
+         class="lg:col-span-2"
+         hx-get="/ui/fragments/admin/llm-models?limit=10&offset=0"
+         hx-trigger="load"
+         hx-swap="outerHTML">
+        <div class="text-gray-500">Loading...</div>
+    </div>
+
+    <div id="llm-model-detail" class="lg:col-span-1">
+        <div class="text-gray-500">Select a model to view details.</div>
+    </div>
+</div>
+{% endblock %}

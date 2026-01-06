@@ -1,0 +1,33 @@
+{% extends "layout.html" %}
+
+{% block title %}Domain - {{ domain_name }}{% endblock %}
+
+{% block body %}
+{% include "fragments/breadcrumbs.html" %}
+
+<h1 class="text-xl font-semibold mb-4">Domain: {{ domain_name }}</h1>
+
+<div class="border-b border-gray-200 mb-4">
+    <nav class="flex gap-4">
+        <button class="px-3 py-2 text-sm font-medium text-gray-700 hover:text-indigo-600"
+                hx-get="/ui/fragments/domains/{{ domain_id }}/solutions-tab"
+                hx-target="#domain-tab-content"
+                hx-swap="innerHTML">
+            Solutions
+        </button>
+        <button class="px-3 py-2 text-sm font-medium text-gray-700 hover:text-indigo-600"
+                hx-get="/ui/fragments/domains/{{ domain_id }}/sessions-tab"
+                hx-target="#domain-tab-content"
+                hx-swap="innerHTML">
+            Chat Sessions
+        </button>
+    </nav>
+</div>
+
+<div id="domain-tab-content"
+     hx-get="/ui/fragments/domains/{{ domain_id }}/solutions-tab"
+     hx-trigger="load"
+     hx-swap="innerHTML">
+    <div class="text-gray-500">Loading…</div>
+</div>
+{% endblock %}

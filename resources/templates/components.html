@@ -1,0 +1,16 @@
+{% extends "layout.html" %}
+
+{% block title %}Components - {{ solution_name }}{% endblock %}
+
+{% block body %}
+{% include "fragments/breadcrumbs.html" %}
+
+<h1 class="text-xl font-semibold mb-4">Components for {{ solution_name }}</h1>
+
+<div id="component-content"
+     hx-get="/ui/fragments/solutions/{{ solution_id }}/components?limit=10&offset=0"
+     hx-trigger="load"
+     hx-swap="innerHTML">
+    <div class="text-gray-500">Loading…</div>
+</div>
+{% endblock %}

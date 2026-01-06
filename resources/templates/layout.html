@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>{% block title %}Agent-Web{% endblock %}</title>
+
+    <!-- Tailwind v4 Play CDN – fine for dev, pin the exact version -->
+    <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+
+
+    <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.6/dist/htmx.min.js" integrity="sha384-Akqfrbj/HpNVo8k11SXBb6TlBWmXXlYQrCSqEWmyKJe+hDm3Z/B2WVG4smwBkRVm" crossorigin="anonymous"></script>
+
+
+
+    <script src="https://cdn.jsdelivr.net/npm/htmx-ext-ws@2.0.2"  crossorigin="anonymous"></script>
+
+    <script src="https://unpkg.com/htmx.org@1.9.12/dist/ext/sse.js" crossorigin="anonymous"></script>
+
+    {% block head %}{% endblock %}
+</head>
+
+<body class="min-h-screen bg-gray-50 text-gray-900">
+<!-- Top nav -->
+<header class="bg-indigo-600 text-white shadow">
+    <nav class="container mx-auto flex items-center gap-6 p-4">
+        <a href="/ui"                  class="font-semibold hover:text-indigo-200">Home</a>
+        <a href="/ui/projects"          class="hover:text-indigo-200">Projects</a>
+        <a href="/ui/organizations"     class="hover:text-indigo-200">Organizations</a>
+        <details class="relative">
+            <summary class="list-none cursor-pointer hover:text-indigo-200">Admin</summary>
+            <div class="absolute left-0 mt-2 w-48 rounded-md bg-white text-gray-900 shadow-lg ring-1 ring-black/5">
+                <a href="/ui/admin/llm-models" class="block px-4 py-2 text-sm hover:bg-gray-100">LLM Management</a>
+            </div>
+        </details>
+        <a href="/ui/help"              class="hover:text-indigo-200">Help</a>
+        <a href="/ui/about"             class="hover:text-indigo-200">About</a>
+    </nav>
+</header>
+
+<main id="main" class="container mx-auto p-6">
+    {% block body %}{% endblock %}
+</main>
+
+
+<script>
+    // Add more detailed WebSocket debugging
+    document.body.addEventListener('htmx:wsOpen', e => {
+      console.log('🔌 WebSocket opened:', e.detail);
+      const ws = e.detail.socketWrapper.socket || e.detail.socketWrapper.webSocket;
+      console.log('WebSocket URL:', ws.url);
+      console.log('WebSocket readyState:', ws.readyState);
+    });
+
+    document.body.addEventListener('htmx:wsClose', e => {
+      console.log('🔌 WebSocket closed:', e.detail);
+    });
+
+    document.body.addEventListener('htmx:wsError', e => {
+      console.log('❌ WebSocket error:', e.detail);
+    });
+
+    document.body.addEventListener('htmx:wsBeforeMessage', e => {
+      console.log('⬇️ Incoming WebSocket message:', e.detail.message);
+    });
+
+    document.body.addEventListener('htmx:wsAfterMessage', e => {
+      console.log('✅ WebSocket message processed:', e.detail);
+    });
+
+    document.body.addEventListener('htmx:wsBeforeMessage',
+    e => console.debug('⬇️  frame', e.detail.message));
+</script>
+
+</body>
+</html>

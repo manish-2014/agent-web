@@ -1,0 +1,111 @@
+{# --------------------------------------------------------------------------
+Session fragment
+Context keys supplied by routes.clj:
+:project-id  – UUID of the parent project
+:session     – map or nil
+:messages    – seq already ui-formatted
+-------------------------------------------------------------------------- #}
+
+{% if session %}
+<!-- ───────────────────────────────────────────────────────────
+     1️⃣  Session exists
+     ────────────────────────────────────────────────────────── -->
+<script>
+    console.log("ws-connect-url is :"+ "/ui/ws?session={{ session.session_id }}&client-id={{cid}}&csrf-token={{csrf}}");
+</script>
+
+<div id="session-stream"
+     hx-ext="ws"
+     ws-connect-delay="100"
+     ws-connect="/ui/ws?session={{ session.session_id }}&client-id={{cid}}&csrf-token={{csrf}}"
+     ws-reconnect="true">
+
+
+
+
+    <!-- Session header -->
+    <div id="session-container" class="mb-4">
+        <p class="font-medium">Session {{ session.session_id }}</p>
+        <p class="text-sm text-gray-500">
+            State: {{ session.state|capitalize }}</p>
+    </div>
+
+    <!-- New message form -->
+    <div class="mb-4">
+        <form hx-post="/ui/sessions/{{ session.session_id }}/messages"
+              hx-target="#messages-body"
+              hx-headers='{"X-CSRF-Token": "{{csrf}}"}'
+        
+              hx-swap="beforeend"
+              class="flex gap-2 mb-4">
+            <!-- Add CSRF token as hidden field -->
+            <input type="hidden" name="__anti-forgery-token" value="{{ csrf }}"/>
+            <input type="text" name="content"
+                   placeholder="Write a message…"
+                   class="flex-1 px-2 py-1 border rounded"/>
+            <button type="submit"
+                    class="px-3 py-1 bg-green-600 text-white rounded">
+                ➕ Send
+            </button>
+        </form>
+    </div>
+    <table class="w-full border-collapse">
+        <thead class="bg-gray-100">
+        <tr>
+            <th class="px-3 py-2 text-left">Role</th>
+            <th class="px-3 py-2 text-left">Content</th>
+            <th class="px-3 py-2 text-left">Created</th>
+        </tr>
+        </thead>
+        <tbody id="messages-body">
+        {% if messages|length = 0 %}
+        <!-- Placeholder row for no messages -->
+        <tr class="text-gray-500 italic">
+            <td colspan="3">No messages yet.</td>
+        </tr>
+        {% else %}
+        {% for m in messages %}
+        <tr class="border-b">
+            <td class="px-3 py-2">{{ m.role }}</td>
+            <td class="px-3 py-2 whitespace-pre-wrap">{{ m.content }}</td>
+            <td class="px-3 py-2">{{ m.created_at }}</td>
+        </tr>
+        {% endfor %}
+        {% endif %}
+        </tbody>
+    </table>
+
+
+</div>  {# /session-stream #}
+
+{% else %}
+<!-- ───────────────────────────────────────────────────────────
+     2️⃣  No sessions yet
+     ────────────────────────────────────────────────────────── -->
+<div id="session-container">
+    <p class="text-gray-500 italic">
+        No sessions yet. Start the first planning session:
+    </p>
+
+    <!-- New session button -->
+    <form hx-post="/ui/projects/{{ project-id }}/sessions"
+          hx-target="#tab-content"
+          hx-swap="innerHTML"
+          style="display: inline;">
+        <input type="hidden" name="__anti-forgery-token" value="{{ csrf }}"/>
+        <button type="submit"
+                class="mt-2 px-3 py-1 bg-green-600 text-white rounded">
+            ➕ New session
+        </button>
+    </form>
+
+    <!-- New session button
+    <button hx-post="/ui/projects/{{ project-id }}/sessions"
+            hx-target="#tab-content"
+            hx-swap="innerHTML"
+            class="mt-2 px-3 py-1 bg-green-600 text-white rounded">
+        ➕ New session
+    </button>
+    -->
+</div>
+{% endif %}

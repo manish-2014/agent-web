@@ -1,0 +1,42 @@
+start:
+  - /home/manish/projects/scotty/agentic-ai-projects/agent-web/src
+  - /home/manish/projects/scotty/agentic-ai-projects/agent-web/resources
+  - /home/manish/projects/scotty/agentic-ai-projects/agent-conversation-dbtier/src/
+  - /home/manish/projects/scotty/agentic-ai-projects/gen-ai-tool-framework/src
+  - /home/manish/projects/scotty/agentic-ai-projects/gen-ai-tool-framework/test
+  - /home/manish/projects/scotty/agentic-ai-projects/gen-ai-tool-framework/resources/dev
+  - /home/manish/projects/scotty/agentic-ai-projects/mcpserver-filesystem
+  - /home/manish/projects/scotty/agentic-ai-projects/codegraph-mcp-tools/src
+  - /home/manish/projects/scotty/agentic-ai-projects/mcp-core/src
+types:
+  - .java
+  - .clj
+  - .cljs
+  - .js
+  - .css
+  - .html
+  - .properties
+  - .xml
+  - .json
+  - .proto
+exclude:
+  - target
+  - .git
+  - .idea
+  - node_modules
+  - resources
+  - public
+  - classes
+  - out
+  - .lein
+  - .m2
+  - .vscode
+  - .nrepl-port
+  - .shadow-cljs
+  - .shadow-cljs-history
+  - .shadow-cljs-npm
+  - .shadow-cljs-npm-deps
+  - src/vdocat.deleteme
+exclude_name_patterns:
+  - "*yest*.*"  # This will match files with 'Test' in the name
+result: ./context-content.txt

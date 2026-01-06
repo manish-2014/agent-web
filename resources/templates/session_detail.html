@@ -1,0 +1,170 @@
+{% extends "layout.html" %}
+
+{% block title %}Session {{ session.session_id }}{% endblock %}
+
+{% block body %}
+{% include "fragments/breadcrumbs.html" %}
+
+<h1 class="text-xl font-semibold mb-4">Chat Session</h1>
+
+<div class="bg-white border rounded p-4 mb-6">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+        <div>
+            <div class="text-gray-500">Session ID</div>
+            <div class="font-medium">{{ session.session_id }}</div>
+        </div>
+        <div>
+            <div class="text-gray-500">Model</div>
+            <div class="font-medium">{{ model_label }}</div>
+        </div>
+        <div>
+            <div class="text-gray-500">Solution</div>
+            <div class="font-medium">{{ solution_name }}</div>
+        </div>
+        <div>
+            <div class="text-gray-500">Started</div>
+            <div class="font-medium">{{ started_at }}</div>
+        </div>
+        <div>
+            <div class="text-gray-500">Component</div>
+            <div class="font-medium">{{ component_name }}</div>
+        </div>
+        <div>
+            <div class="text-gray-500">User</div>
+            <div class="font-medium">{{ user.user_name }} ({{ session.user_id }})</div>
+        </div>
+        <div>
+            <div class="text-gray-500">Repository</div>
+            <div class="font-medium">{{ repo_detail }}</div>
+        </div>
+    </div>
+</div>
+
+<div id="session-stream"
+     hx-get="/ui/poll/{{ client_id }}"
+     hx-trigger="load, every 2s"
+     hx-target="#messages-body"
+     hx-swap="beforeend">
+
+    <table class="w-full border-collapse mb-4">
+        <thead class="bg-gray-100">
+        <tr>
+            <th class="px-3 py-2 text-left">Role</th>
+            <th class="px-3 py-2 text-left">Content</th>
+            <th class="px-3 py-2 text-left">Created</th>
+        </tr>
+        </thead>
+        <tbody id="messages-body">
+        {% if messages|length = 0 %}
+        <tr class="text-gray-500 italic">
+            <td colspan="3">No messages yet.</td>
+        </tr>
+        {% else %}
+        {% for m in messages %}
+        <tr class="border-b" data-role="{{ m.role }}">
+            <td class="px-3 py-2">{{ m.role }}</td>
+            <td class="px-3 py-2 whitespace-pre-wrap">{{ m.content }}</td>
+            <td class="px-3 py-2">{{ m.created_at }}</td>
+        </tr>
+        {% endfor %}
+        {% endif %}
+        </tbody>
+    </table>
+
+    <div class="mt-4">
+        <form id="message-form"
+              hx-post="/ui/sessions/{{ session.session_id }}/messages"
+              hx-target="#messages-body"
+              hx-headers='{"X-CSRF-Token": "{{csrf}}"}'
+              hx-swap="beforeend"
+              hx-indicator="#loading-indicator"
+              class="flex gap-2">
+            <input type="hidden" name="__anti-forgery-token" value="{{ csrf }}"/>
+            <input type="text"
+                   name="content"
+                   id="message-input"
+                   placeholder="Write a message…"
+                   required
+                   class="flex-1 px-2 py-1 border rounded"/>
+            <button type="submit"
+                    id="send-button"
+                    class="px-3 py-1 bg-green-600 text-white rounded hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed">
+                ➕ Send
+            </button>
+        </form>
+
+        <div id="loading-indicator" class="htmx-indicator mt-2 text-sm text-gray-600">
+            <span class="inline-flex items-center">
+                <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-gray-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                Please wait, server is processing your message...
+            </span>
+        </div>
+        <div id="waiting-indicator" class="mt-2 text-sm text-gray-600 hidden">
+            <span class="inline-flex items-center">
+                <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-gray-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                Waiting for the assistant response...
+            </span>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const form = document.getElementById('message-form');
+            const sendButton = document.getElementById('send-button');
+            const messageInput = document.getElementById('message-input');
+            const waitingIndicator = document.getElementById('waiting-indicator');
+
+            if (!form || !sendButton || !messageInput || !waitingIndicator) {
+                return;
+            }
+
+            const setWaiting = function(isWaiting) {
+                sendButton.disabled = isWaiting;
+                messageInput.disabled = isWaiting;
+                waitingIndicator.classList.toggle('hidden', !isWaiting);
+                if (isWaiting) {
+                    sendButton.innerHTML = '⏳ Waiting...';
+                } else {
+                    sendButton.innerHTML = '➕ Send';
+                }
+            };
+
+            form.addEventListener('htmx:beforeSend', function() {
+                setWaiting(true);
+            });
+
+            form.addEventListener('htmx:afterRequest', function() {
+                messageInput.value = '';
+            });
+
+            form.addEventListener('htmx:responseError', function() {
+                setWaiting(false);
+                alert('Error sending message. Please try again.');
+            });
+
+            document.body.addEventListener('htmx:afterSwap', function(event) {
+                const target = event.detail && event.detail.target;
+                if (!target || target.id !== 'messages-body') {
+                    return;
+                }
+
+                const responseText = event.detail.xhr ? event.detail.xhr.responseText : '';
+                if (!responseText) {
+                    return;
+                }
+
+                if (/data-role="assistant"/i.test(responseText)) {
+                    setWaiting(false);
+                    messageInput.focus();
+                }
+            });
+        })();
+    </script>
+</div>
+{% endblock %}

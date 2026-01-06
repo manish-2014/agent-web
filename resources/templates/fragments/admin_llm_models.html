@@ -1,0 +1,53 @@
+{% comment %}
+Context keys expected:
+rows         – seq of maps with :model_id :provider :model_name :model_version :model_family :status :context_window_tokens
+limit        – page size (int)
+offset       – current offset (int)
+prev-offset  – offset for previous page
+next-offset  – offset for next page
+prev?        – true if a previous page exists
+next?        – true if a next page exists
+page-num     – 1-based page number
+{% endcomment %}
+
+<div id="llm-models-wrapper">
+    <table class="w-full border-collapse">
+        <thead class="bg-gray-100">
+        <tr>
+            <th class="px-3 py-2 text-left">Provider</th>
+            <th class="px-3 py-2 text-left">Model</th>
+            <th class="px-3 py-2 text-left">Version</th>
+            <th class="px-3 py-2 text-left">Status</th>
+            <th class="px-3 py-2 text-left">Context Window</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for r in rows %}
+        <tr class="border-b hover:bg-indigo-50 cursor-pointer"
+            hx-get="/ui/fragments/admin/llm-models/{{ r.model_id }}"
+            hx-target="#llm-model-detail"
+            hx-swap="innerHTML">
+            <td class="px-3 py-2">{{ r.provider }}</td>
+            <td class="px-3 py-2">{{ r.model_name }}</td>
+            <td class="px-3 py-2">{{ r.model_version }}</td>
+            <td class="px-3 py-2">{{ r.status }}</td>
+            <td class="px-3 py-2">{{ r.context_window_tokens }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="flex items-center justify-between mt-4">
+        <button class="text-sm px-3 py-1 rounded bg-gray-200 hover:bg-gray-300 disabled:opacity-40"
+                hx-get="/ui/fragments/admin/llm-models?limit={{ limit }}&offset={{ prev-offset }}"
+                hx-target="#llm-models-wrapper" hx-swap="outerHTML"
+                {% if not prev? %}disabled{% endif %}>Prev</button>
+
+        <span class="text-sm">Page {{ page-num }}</span>
+
+        <button class="text-sm px-3 py-1 rounded bg-gray-200 hover:bg-gray-300 disabled:opacity-40"
+                hx-get="/ui/fragments/admin/llm-models?limit={{ limit }}&offset={{ next-offset }}"
+                hx-target="#llm-models-wrapper" hx-swap="outerHTML"
+                {% if not next? %}disabled{% endif %}>Next</button>
+    </div>
+</div>

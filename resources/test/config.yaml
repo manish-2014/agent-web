@@ -1,0 +1,58 @@
+neo4j:
+  uri: bolt://localhost:7687
+  user: neo4j
+  password: mypswd1234
+age:
+  user: postgres
+  password: example
+  host: localhost
+  port: 5455
+
+# gpt-4.1-nano-2025-04-14
+#
+openai:
+  model: gpt-4.1-2025-04-14
+  url: https://api.openai.com/v1/chat/completions
+  context-size: 512000
+  max-tokens: 24576
+
+anthropic:
+  - name: opus
+    model: claude-opus-4-20250514
+    url: https://api.anthropic.com/v1/messages
+    anthropic-version: "2023-06-01"
+    context-size: 512000
+    max-tokens: 200000
+  - name: sonnet
+    model: claude-sonnet-4-20250514
+    url: https://api.anthropic.com/v1/messages
+    anthropic-version: "2023-06-01"
+    context-size: 512000
+    max-tokens: 200000
+  - name: haiku
+    model: claude-3-5-haiku-20241022
+    url: https://api.anthropic.com/v1/messages
+    anthropic-version: "2023-06-01"
+    context-size: 512000
+    max-tokens: 200000
+
+deepseek:
+  model: deepseek-reasoner
+#  url: https://api.deepseek.com/chat/completions
+  url: https://api.deepseek.com
+  context-size: 64000
+  max-tokens: 8192
+
+MCP_SERVER:
+  - NAME: mcpserver-filesystem
+    URL: http://localhost:8064/mcp
+  - NAME: mcpserver-websearch
+    URL: http://localhost:8060/mcp
+
+postgresql:
+  host: localhost
+  port: 5533
+  db: mydb
+  user: myuser
+  password: mypassword
+  jdbc-url: jdbc:postgresql://localhost:5533/mydb

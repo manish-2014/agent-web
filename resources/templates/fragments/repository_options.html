@@ -1,0 +1,4 @@
+<option value="">No repository</option>
+{% for r in repositories %}
+<option value="{{ r.repo_id }}">{{ r.git_url }}</option>
+{% endfor %}

@@ -1,0 +1,235 @@
+openapi: 3.0.3
+info:
+  title: Planner → Executor API
+  version: 0.1.0
+  description: |
+    **Purpose** — REST surface for the Compojure/Ring web‑app that lets a human
+    user collaborate with a Planner‑LLM, review tasks and launch the Executor
+    loop.  Endpoints deliberately expose *only* what the first UI tier needs.
+    Database column names are shown in comments for easy mapping to
+    `WorkflowStore`.
+
+servers:
+  - url: http://localhost:8080/api
+    description: Local dev server
+
+###############################################################################
+#  SCHEMAS                                                                    #
+###############################################################################
+components:
+  schemas:
+    ProjectInput:
+      type: object
+      required: [title, projectType]
+      properties:
+        title:        { type: string, example: "My Migration" }
+        description:  { type: string }
+        projectType:  { type: string, example: "software" }
+        meta:         { type: object, additionalProperties: true }
+
+    Project:
+      allOf:
+        - $ref: '#/components/schemas/ProjectInput'
+        - type: object
+          required: [projectId, state, createdAt]
+          properties:
+            projectId: { type: string, format: uuid } # projects.project_id
+            state:     { type: string, enum: [draft, active, paused, complete, failed] }
+            createdAt: { type: string, format: date-time }
+
+    SessionInput:
+      type: object
+      properties:
+        plannerModel:  { type: string, example: "o3" }
+        plannerParams: { type: object, additionalProperties: true }
+
+    Session:
+      allOf:
+        - $ref: '#/components/schemas/SessionInput'
+        - type: object
+          required: [sessionId, status, startedAt]
+          properties:
+            sessionId: { type: string, format: uuid }
+            projectId: { type: string, format: uuid }
+            status:    { type: string, enum: [in_progress, finalized, abandoned] }
+            startedAt: { type: string, format: date-time }
+            endedAt:   { type: string, format: date-time, nullable: true }
+
+    MessageInput:
+      type: object
+      required: [role, content]
+      properties:
+        role:    { type: string, enum: [user, assistant, system] }
+        content: { type: string }
+        tokenIn:  { type: integer, minimum: 0 }
+        tokenOut: { type: integer, minimum: 0 }
+
+    TaskInput:
+      type: object
+      required: [kind, title]
+      properties:
+        kind:         { type: string, example: "class" }
+        title:        { type: string }
+        package:      { type: string }
+        promptUser:   { type: string }
+        promptSystem: { type: string }
+        payload:      { type: object, additionalProperties: true }
+        deps:         { type: array, items: { type: string, format: uuid } }
+
+    Task:
+      allOf:
+        - $ref: '#/components/schemas/TaskInput'
+        - type: object
+          required: [taskId, state, iteration]
+          properties:
+            taskId:     { type: string, format: uuid }
+            projectId:  { type: string, format: uuid }
+            state:      { type: string, enum: [todo, wip, done, failed, awaiting_review] }
+            iteration:  { type: integer, minimum: 0 }
+            createdAt:  { type: string, format: date-time }
+
+###############################################################################
+#  PATHS                                                                      #
+###############################################################################
+paths:
+  /projects:
+    post:
+      summary: Create new project (state=draft)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProjectInput' }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Project' } } } }
+
+    get:
+      summary: List projects
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Project' } } } } }
+
+  /projects/{projectId}:
+    parameters:
+      - in: path
+        name: projectId
+        schema: { type: string, format: uuid }
+        required: true
+    get:
+      summary: Get single project
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Project' } } } }
+
+  /projects/{projectId}/state:
+    patch:
+      summary: Update project state (e.g. pause / resume)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [state]
+              properties:
+                state: { type: string, enum: [active, paused] }
+      responses:
+        "204": { description: No Content }
+
+  /projects/{projectId}/submit:
+    post:
+      summary: Transition project to **active** (starts scheduler)
+      responses:
+        "202": { description: Accepted }
+
+  /projects/{projectId}/sessions:
+    post:
+      summary: Start planning or review session
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/SessionInput' } } }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Session' } } } }
+
+  /sessions/{sessionId}/messages:
+    post:
+      summary: Append chat message (planner‐user dialogue)
+      parameters:
+        - in: path
+          name: sessionId
+          schema: { type: string, format: uuid }
+          required: true
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/MessageInput' } } }
+      responses:
+        "201": { description: Logged }
+
+  /sessions/{sessionId}/finalize:
+    post:
+      summary: Finalise planning/review session
+      responses:
+        "200": { description: Session closed }
+
+  /projects/{projectId}/tasks:
+    post:
+      summary: Bulk create or update tasks (after planner approval)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items: { $ref: '#/components/schemas/TaskInput' }
+      responses:
+        "200": { description: Upserted, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Task' } } } } }
+
+    get:
+      summary: List tasks for project
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Task' } } } } }
+
+  /tasks/{taskId}:
+    parameters:
+      - in: path
+        name: taskId
+        schema: { type: string, format: uuid }
+        required: true
+    patch:
+      summary: Update single task (iteration++, prompt tweak, etc.)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object       # free‑form; server validates allowed keys
+      responses:
+        "204": { description: No Content }
+
+  /tasks/{taskId}/accept:
+    post:
+      summary: User approves task (state → todo)
+      responses:
+        "200": { description: Task unlocked }
+
+  /tasks/{taskId}/history:
+    get:
+      summary: Full execution history & tool calls for one task
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object } } } }
+
+  /projects/{projectId}/runnable:
+    get:
+      summary: Debug endpoint — returns next runnable tasks per DAG rules
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Task' } } } } }
+
+###############################################################################
+#  SECURITY (placeholder)                                                     #
+###############################################################################
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+security:
+  - bearerAuth: []
+

@@ -1,0 +1,65 @@
+{% comment %}
+Context keys expected:
+component_id  – component UUID
+rows          – seq of maps with :repo_id :git_url :default_branch :description :created_at
+limit         – page size (int)
+offset        – current offset (int)
+prev-offset   – offset for previous page
+next-offset   – offset for next page
+prev?         – true if a previous page exists
+next?         – true if a next page exists
+page-num      – 1-based page number
+{% endcomment %}
+
+<div class="flex justify-between items-center mb-4">
+    <h2 class="text-lg font-medium">All Repositories</h2>
+    <button hx-get="/ui/fragments/components/{{ component_id }}/repositories/new"
+            hx-target="#repository-content"
+            hx-swap="innerHTML"
+            class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-500">
+        Add Repository
+    </button>
+</div>
+
+<table class="w-full border-collapse">
+    <thead class="bg-gray-100">
+    <tr>
+        <th class="px-3 py-2 text-left">ID</th>
+        <th class="px-3 py-2 text-left">Git URL</th>
+        <th class="px-3 py-2 text-left">Default Branch</th>
+        <th class="px-3 py-2 text-left">Description</th>
+        <th class="px-3 py-2 text-left">Created</th>
+    </tr>
+    </thead>
+    <tbody>
+    {% for r in rows %}
+    <tr class="border-b hover:bg-indigo-50">
+        <td class="px-3 py-2">{{ r.repo_id }}</td>
+        <td class="px-3 py-2">
+            {% if r.git_url %}
+            <a href="{{ r.git_url }}" target="_blank" class="text-indigo-600 hover:underline truncate block max-w-xs">{{ r.git_url }}</a>
+            {% else %}
+            <span class="text-gray-400">—</span>
+            {% endif %}
+        </td>
+        <td class="px-3 py-2">{{ r.default_branch }}</td>
+        <td class="px-3 py-2">{{ r.description }}</td>
+        <td class="px-3 py-2">{{ r.created_at }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table>
+
+<div class="flex items-center justify-between mt-4">
+    <button class="text-sm px-3 py-1 rounded bg-gray-200 hover:bg-gray-300 disabled:opacity-40"
+            hx-get="/ui/fragments/components/{{ component_id }}/repositories?limit={{ limit }}&offset={{ prev-offset }}"
+            hx-target="#repository-content" hx-swap="innerHTML"
+            {% if not prev? %}disabled{% endif %}>← Prev</button>
+
+    <span class="text-sm">Page {{ page-num }}</span>
+
+    <button class="text-sm px-3 py-1 rounded bg-gray-200 hover:bg-gray-300 disabled:opacity-40"
+            hx-get="/ui/fragments/components/{{ component_id }}/repositories?limit={{ limit }}&offset={{ next-offset }}"
+            hx-target="#repository-content" hx-swap="innerHTML"
+            {% if not next? %}disabled{% endif %}>Next →</button>
+</div>

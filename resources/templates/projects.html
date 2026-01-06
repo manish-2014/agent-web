@@ -1,0 +1,15 @@
+{% extends "layout.html" %}
+{% block title %}Projects{% endblock %}
+
+{% block body %}
+{% include "fragments/breadcrumbs.html" %}
+<h1 class="text-xl font-semibold mb-4">Projects</h1>
+
+<div id="project-container"
+     hx-get="/ui/fragments/projects?limit=10&offset=0"
+     hx-trigger="load"
+     hx-swap="outerHTML">
+    <!-- Initial spinner -->
+    <div class="text-gray-500">Loading…</div>
+</div>
+{% endblock %}

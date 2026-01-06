@@ -1,0 +1,192 @@
+{# --------------------------------------------------------------------------
+Session fragment
+Context keys supplied by routes.clj:
+:project-id  – UUID of the parent project
+:session     – map or nil
+:messages    – seq already ui-formatted
+-------------------------------------------------------------------------- #}
+
+{% if session %}
+<!-- ───────────────────────────────────────────────────────────
+     1️⃣  Session exists
+     ────────────────────────────────────────────────────────── -->
+<script>
+    console.log("ws-connect-url is :"+ "/ui/ws?session={{ session.session_id }}&client-id={{cid}}&csrf-token={{csrf}}");
+</script>
+
+<div id="session-stream"
+     hx-get="/ui/poll/{{cid}}"
+     hx-trigger="load, every 2s"
+     hx-target="#messages-body"
+     hx-swap="beforeend">
+
+
+
+
+    <!-- Session header -->
+    <div id="session-container" class="mb-4">
+        <p class="font-medium">Session {{ session.session_id }}</p>
+        <p class="text-sm text-gray-500">
+            State: {{ session.state|capitalize }}</p>
+    </div>
+
+    <table class="w-full border-collapse mb-4">
+        <thead class="bg-gray-100">
+        <tr>
+            <th class="px-3 py-2 text-left">Role</th>
+            <th class="px-3 py-2 text-left">Content</th>
+            <th class="px-3 py-2 text-left">Created</th>
+        </tr>
+        </thead>
+        <tbody id="messages-body">
+        {% if messages|length = 0 %}
+        <!-- Placeholder row for no messages -->
+        <tr class="text-gray-500 italic">
+            <td colspan="3">No messages yet.</td>
+        </tr>
+        {% else %}
+        {% for m in messages %}
+        <tr class="border-b" data-role="{{ m.role }}">
+            <td class="px-3 py-2">{{ m.role }}</td>
+            <td class="px-3 py-2 whitespace-pre-wrap">{{ m.content }}</td>
+            <td class="px-3 py-2">{{ m.created_at }}</td>
+        </tr>
+        {% endfor %}
+        {% endif %}
+        </tbody>
+    </table>
+
+    <!-- New message form - moved to bottom -->
+    <div class="mt-4">
+        <form id="message-form" 
+              hx-post="/ui/sessions/{{ session.session_id }}/messages"
+              hx-target="#messages-body"
+              hx-headers='{"X-CSRF-Token": "{{csrf}}"}'
+              hx-swap="beforeend"
+              hx-indicator="#loading-indicator"
+              class="flex gap-2">
+            <!-- Add CSRF token as hidden field -->
+            <input type="hidden" name="__anti-forgery-token" value="{{ csrf }}"/>
+            <input type="text" 
+                   name="content"
+                   id="message-input"
+                   placeholder="Write a message…"
+                   required
+                   class="flex-1 px-2 py-1 border rounded"/>
+            <button type="submit"
+                    id="send-button"
+                    class="px-3 py-1 bg-green-600 text-white rounded hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed">
+                ➕ Send
+            </button>
+        </form>
+        
+        <!-- Loading indicator -->
+        <div id="loading-indicator" class="htmx-indicator mt-2 text-sm text-gray-600">
+            <span class="inline-flex items-center">
+                <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-gray-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                Please wait, server is processing your message...
+            </span>
+        </div>
+        <div id="waiting-indicator" class="mt-2 text-sm text-gray-600 hidden">
+            <span class="inline-flex items-center">
+                <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-gray-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                Waiting for the assistant response...
+            </span>
+        </div>
+    </div>
+
+    <script>
+        // Handle form submission states
+        (function() {
+            const form = document.getElementById('message-form');
+            const sendButton = document.getElementById('send-button');
+            const messageInput = document.getElementById('message-input');
+            const waitingIndicator = document.getElementById('waiting-indicator');
+
+            if (!form || !sendButton || !messageInput || !waitingIndicator) {
+                return;
+            }
+
+            const setWaiting = function(isWaiting) {
+                sendButton.disabled = isWaiting;
+                messageInput.disabled = isWaiting;
+                waitingIndicator.classList.toggle('hidden', !isWaiting);
+                if (isWaiting) {
+                    sendButton.innerHTML = '⏳ Waiting...';
+                } else {
+                    sendButton.innerHTML = '➕ Send';
+                }
+            };
+
+            form.addEventListener('htmx:beforeSend', function() {
+                setWaiting(true);
+            });
+
+            form.addEventListener('htmx:afterRequest', function() {
+                messageInput.value = '';
+            });
+
+            form.addEventListener('htmx:responseError', function() {
+                setWaiting(false);
+                alert('Error sending message. Please try again.');
+            });
+
+            document.body.addEventListener('htmx:afterSwap', function(event) {
+                const target = event.detail && event.detail.target;
+                if (!target || target.id !== 'messages-body') {
+                    return;
+                }
+
+                const responseText = event.detail.xhr ? event.detail.xhr.responseText : '';
+                if (!responseText) {
+                    return;
+                }
+
+                if (/data-role="assistant"/i.test(responseText)) {
+                    setWaiting(false);
+                    messageInput.focus();
+                }
+            });
+        })();
+    </script>
+
+
+</div>  {# /session-stream #}
+
+{% else %}
+<!-- ───────────────────────────────────────────────────────────
+     2️⃣  No sessions yet
+     ────────────────────────────────────────────────────────── -->
+<div id="session-container">
+    <p class="text-gray-500 italic">
+        No sessions yet. Start the first planning session:
+    </p>
+
+    <!-- New session button -->
+    <form hx-post="/ui/projects/{{ project-id }}/sessions"
+          hx-target="#tab-content"
+          hx-swap="innerHTML"
+          style="display: inline;">
+        <input type="hidden" name="__anti-forgery-token" value="{{ csrf }}"/>
+        <button type="submit"
+                class="mt-2 px-3 py-1 bg-green-600 text-white rounded">
+            ➕ New session
+        </button>
+    </form>
+
+    <!-- New session button
+    <button hx-post="/ui/projects/{{ project-id }}/sessions"
+            hx-target="#tab-content"
+            hx-swap="innerHTML"
+            class="mt-2 px-3 py-1 bg-green-600 text-white rounded">
+        ➕ New session
+    </button>
+    -->
+</div>
+{% endif %}

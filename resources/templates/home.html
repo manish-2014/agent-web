@@ -1,0 +1,21 @@
+{% extends "layout.html" %}
+
+{% block title %}Home – Agent-Web{% endblock %}
+
+{% block body %}
+<h1 class="text-2xl font-bold mb-6">Welcome 🎉</h1>
+
+<div class="space-y-4">
+    <a href="/ui/projects"
+       class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-500">
+        View Projects
+    </a>
+    <button hx-get="/ui/projects/new"
+            hx-target="#main" hx-swap="innerHTML"
+            class="inline-flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded hover:bg-green-500">
+        ➕ New Project
+    </button>
+
+
+</div>
+{% endblock %}

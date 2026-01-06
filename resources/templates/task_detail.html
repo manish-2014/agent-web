@@ -1,0 +1,6 @@
+{% extends "layout.html" %}
+{% block title %}Task {{ task.task_id }}{% endblock %}
+{% block body %}
+<h1 class="text-xl font-semibold mb-4">Task {{ task.task_id }}</h1>
+<pre class="whitespace-pre-wrap bg-gray-50 p-4 rounded">{{ task|json }}</pre>
+{% endblock %}

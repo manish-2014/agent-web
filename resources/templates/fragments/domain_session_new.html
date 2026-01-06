@@ -1,0 +1,111 @@
+{% comment %}
+Context keys expected:
+domain_id
+solutions – seq of {:solution_id :name}
+selected_solution_id
+models – seq of {:model_id :provider :model_name}
+components – seq of {:component_id :name}
+selected_component_id
+repositories – seq of {:repo_id :git_url}
+user – {:user-id :user-name}
+csrf
+{% endcomment %}
+
+<div class="max-w-2xl">
+    <h2 class="text-lg font-medium mb-4">New Chat Session</h2>
+    <form id="domain-session-form"
+          hx-post="/ui/fragments/domains/{{ domain_id }}/sessions"
+          hx-target="#domain-session-content"
+          hx-swap="innerHTML">
+        <input type="hidden" name="domain-id" value="{{ domain_id }}">
+        <input type="hidden" name="__anti-forgery-token" value="{{ csrf }}">
+        <input type="hidden" name="user-id" value="{{ user.user_id }}">
+
+        <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-700 mb-1">User</label>
+            <div class="text-sm text-gray-600">{{ user.user_name }} ({{ user.user_id }})</div>
+        </div>
+
+        <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Solution</label>
+            <select name="solution-id"
+                    class="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    hx-get="/ui/fragments/domains/{{ domain_id }}/sessions/new"
+                    hx-target="#domain-session-content"
+                    hx-swap="innerHTML"
+                    hx-trigger="change"
+                    hx-include="#domain-session-form"
+                    required>
+                <option value="">Select a solution</option>
+                {% for s in solutions %}
+                <option value="{{ s.solution_id }}"
+                        {% if s.solution_id = selected_solution_id %}selected{% endif %}>
+                    {{ s.name }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-700 mb-1">LLM Model</label>
+            <select name="model-id"
+                    class="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    required>
+                <option value="">Select a model</option>
+                {% for m in models %}
+                <option value="{{ m.model_id }}">
+                    {{ m.provider }} / {{ m.model_name }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="mb-2">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Component (optional)</label>
+            <select name="component-id"
+                    id="component-id"
+                    class="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    hx-get="/ui/fragments/components/repositories/options"
+                    hx-target="#repo-id"
+                    hx-swap="innerHTML"
+                    hx-trigger="change">
+                <option value="">No component</option>
+                {% for c in components %}
+                <option value="{{ c.component_id }}"
+                        {% if c.component_id = selected_component_id %}selected{% endif %}>
+                    {{ c.name }}
+                </option>
+                {% endfor %}
+            </select>
+            <p class="text-xs text-gray-500 mt-1">Select both component and repository to attach context.</p>
+        </div>
+
+        <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Repository (optional)</label>
+            <select name="repo-id"
+                    id="repo-id"
+                    class="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="">No repository</option>
+                {% for r in repositories %}
+                <option value="{{ r.repo_id }}">
+                    {{ r.git_url }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="flex gap-2">
+            <button type="submit"
+                    class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-500">
+                Create Session
+            </button>
+            <button type="button"
+                    hx-get="/ui/fragments/domains/{{ domain_id }}/sessions?solution-id={{ selected_solution_id }}"
+                    hx-target="#domain-session-content"
+                    hx-swap="innerHTML"
+                    class="px-4 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300">
+                Cancel
+            </button>
+        </div>
+    </form>
+</div>

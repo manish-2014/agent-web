@@ -1,0 +1,80 @@
+openai:
+  model: gpt-4.1-2025-04-14
+  url: https://api.openai.com/v1/chat/completions
+  context-size: 512000
+  max-tokens: 24576
+
+anthropic:
+  - name: opus
+    model: claude-opus-4-5-20251101
+    url: https://api.anthropic.com/v1/messages
+    anthropic-version: "2023-06-01"
+    context-size: 200000
+    max-tokens: 64000
+  - name: sonnet
+    model: claude-sonnet-4-5-20250929
+    url: https://api.anthropic.com/v1/messages
+    anthropic-version: "2023-06-01"
+    context-size: 200000
+    max-tokens: 64000
+  - name: haiku
+    model: claude-haiku-4-5-20251001
+    url: https://api.anthropic.com/v1/messages
+    anthropic-version: "2023-06-01"
+    context-size: 200000
+    max-tokens: 64000
+
+deepseek:
+  - name: deepseek-reasoner
+    model: deepseek-reasoner
+#  url: https://api.deepseek.com/chat/completions
+    url: https://api.deepseek.com
+    context-size: 128000
+    max-tokens: 64000
+  - name: deepseek-chat
+    model: deepseek-chat
+    #  url: https://api.deepseek.com/chat/completions
+    url: https://api.deepseek.com
+    context-size: 128000
+    max-tokens: 8000
+
+glm:
+  model: glm-4.6
+  url: https://api.z.ai/api/paas/v4/chat/completions
+  context-size: 200000
+  max-tokens: 96000
+
+
+
+# config/services.yaml
+codegraph-config:
+  # --- Postgres Configuration ---
+  postgres:
+    type: "pgvector"
+    host: "localhost"
+    port: 5433
+    database: "agentic_dev"
+    user: "agentic_dev_user"
+    password: "agentic_dev_pass"
+    # The URL can be constructed from the components, but sometimes an explicit URL is easier
+    jdbc-url: "jdbc:postgresql://localhost:5433/agentic_dev"
+
+  # --- Neo4j Configuration ---
+  neo4j:
+    type: "neo4j"
+    host: "localhost"
+    port: 7688 # Bolt protocol port
+    user: "neo4j"
+    password: "password"
+    database: "neo4j"
+    bolt-uri: "bolt://localhost:7688"
+
+  # --- Ollama/Embedding Configuration ---
+  ollama:
+    type: "ollama"
+    host: "localhost"
+    port: 11434
+    api-path: "/api" # Base path for the API
+    model-name: "all-minilm:l6-v2"
+    # The final URL can be constructed
+    api-url: "http://localhost:11434/api"

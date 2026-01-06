@@ -1,0 +1,14 @@
+{% extends "layout.html" %}
+{% block title %}Organizations{% endblock %}
+
+{% block body %}
+{% include "fragments/breadcrumbs.html" %}
+<h1 class="text-xl font-semibold mb-4">Organizations</h1>
+
+<div id="organization-container"
+     hx-get="/ui/fragments/organizations?limit=10&offset=0"
+     hx-trigger="load"
+     hx-swap="outerHTML">
+    <div class="text-gray-500">Loading…</div>
+</div>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% block title %}Domains{% endblock %}
+
+{% block body %}
+<h1 class="text-xl font-semibold mb-4">Domains</h1>
+
+<!-- Permanent container for domain content -->
+<div id="domain-content"
+     hx-get="/ui/fragments/domains?limit=10&offset=0"
+     hx-trigger="load"
+     hx-swap="innerHTML">
+    <div class="text-gray-500">Loading…</div>
+</div>
+{% endblock %}

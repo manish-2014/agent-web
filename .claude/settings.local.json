@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pkill:*)",
+      "Bash(true)",
+      "Bash(lein check:*)",
+      "Bash(cp:*)",
+      "Bash(./start.sh:*)",
+      "Bash(curl:*)",
+      "Bash(lein with-profile localqa1 check:*)",
+      "Bash(lein clean:*)",
+      "Bash(lein install:*)",
+      "Bash(lein deps:*)",
+      "Bash(lein test:*)",
+      "Bash(lein compile:*)",
+      "Bash(MCP_CONFIG=resources/dev/config.yaml lein compile)",
+      "Bash(rm:*)",
+      "Bash(grep:*)",
+      "Bash(sed:*)",
+      "Bash(for:*)",
+      "Bash(do echo:*)",
+      "Bash(head:*)",
+      "Bash(done)",
+      "Bash(cat:*)"
+    ],
+    "deny": [],
+    "additionalDirectories": [
+      "/home/manish/projects/scotty/agentic-ai-projects/agentic-liquibase/"
+    ]
+  }
+}

@@ -1,0 +1,42 @@
+<div class="max-w-md">
+    <h2 class="text-lg font-medium mb-4">New Repository</h2>
+    <form hx-post="/ui/fragments/repositories"
+          hx-target="#repository-content"
+          hx-swap="innerHTML">
+        <input type="hidden" name="component-id" value="{{ component_id }}">
+        <input type="hidden" name="__anti-forgery-token" value="{{ csrf }}">
+
+        <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Git URL</label>
+            <input type="url" name="git-url" required
+                   placeholder="https://github.com/user/repo"
+                   class="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+
+        <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Default Branch</label>
+            <input type="text" name="default-branch" value="main"
+                   class="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+
+        <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+            <textarea name="description" rows="3"
+                      class="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+
+        <div class="flex gap-2">
+            <button type="submit"
+                    class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-500">
+                Save Repository
+            </button>
+            <button type="button"
+                    hx-get="/ui/fragments/components/{{ component_id }}/repositories?limit=10&offset=0"
+                    hx-target="#repository-content"
+                    hx-swap="innerHTML"
+                    class="px-4 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300">
+                Cancel
+            </button>
+        </div>
+    </form>
+</div>
