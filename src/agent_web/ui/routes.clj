@@ -214,31 +214,13 @@
 (def sse-connections (atom {}))
 (def message-queue (atom {}))
 
-(defn render-session-fragment [ws project-id client-id]
-  ;; If wrap-anti-forgery is in the stack, this var is bound to a String
-  (let [
-        raw-csrf csrf/*anti-forgery-token*
-        ;csrf     (codec/url-encode raw-csrf)
-        ;csrf csrf/*anti-forgery-token*
-        ; _ (log/info "render-session-fragment called with project-id" project-id     "and encoded CSRF token:" csrf) ; debug log
-        _ (log/info "render-session-fragment called with project-id" project-id
-                    "and raw CSRF token:" raw-csrf)
-        ] ; or @csrf/*anti-forgery-token*
-    (if-let [session (first (sessions/list-sessions ws project-id))]
-      (let [msgs (map db-msg->ui-msg
-                      (sessions/list-messages ws (:session_id session)))]
-        (render "fragments/session.html"
-                {:project-id project-id
-                 :cid client-id
-                 :session    (assoc session :csrf raw-csrf)
-                 :messages   msgs
-                 :csrf       raw-csrf}))
-      (render "fragments/session.html"
-              {:project-id project-id
-               :session    nil
-               :cid client-id
-               :messages   []
-               :csrf       raw-csrf}))))
+(defn render-session-fragment [_ project-id _]
+  ;; This project-level tab is a leftover from the older planning-session flow.
+  ;; Keep the route alive, but do not call the current chat-session APIs with a
+  ;; project id or the old field shape.
+  (log/info "render-session-fragment called for legacy project session view" project-id)
+  (render "fragments/project_session_legacy_notice.html"
+          {:project-id project-id}))
 
 
 
@@ -538,29 +520,24 @@
 ;;; ── Session handlers ───────────────────────────────────────
 (defn create-session!
   "Handler for the 'New Session' button.
-   Creates a session in the DB, then renders the chat interface fragment."
+   Project-level session creation is legacy; return a notice instead of
+   attempting to use the obsolete planning-session field names."
   [{{pid :project-id} :params
-    ws :workflow-store
     {:keys [client-id]} :params
     :as req}]
-  (log/info "create-session! called for project" pid)
-
-  ;; 1. Create the session in the DB with default settings
-  (sessions/start-session ws (java.util.UUID/fromString pid)
-                          {:planner-model "gpt-4"
-                           :planner-params {:max_tokens 1000}})
-
-  ;; 2. Immediately render the 'session fragment'
-  ;;    (This replaces the 'New Session' button with the Chat UI)
-  (-> (render-session-fragment ws pid client-id)
+  ;; This route still exists because the older project detail page links to it.
+  ;; We keep the endpoint stable for the browser, but we intentionally do not
+  ;; try to translate project ids into the newer domain/chat-session model here.
+  (log/warn "create-session! called for legacy project session route" pid)
+  (-> (render-session-fragment nil pid client-id)
       resp/response
       (resp/content-type "text/html")))
 
 (defn session-fragment
   [{ {:keys [project-id client-id]} :params
-    ws :workflow-store :as req}]
+    :as req}]
   (log/info "session-fragment called for project-id" project-id ", client id is" client-id)
-  (-> (render-session-fragment ws project-id client-id)
+  (-> (render-session-fragment nil project-id client-id)
       resp/response
       (resp/content-type "text/html")))
 
@@ -579,13 +556,19 @@
    ▸ Trigger LLM response
    ▸ Return refreshed fragment"
 
-  [{{sid :session-id}           :params                      ;    :params, then inside it bind key :session-id → sid.
-    {:keys [ client-id]}        :params                      ;    :params, then inside it bind key :client-id → client-id.
-    {:strs [content role]}      :form-params                ;:form-params; because its keys are strings, use {:strs […]} to bind "content" and "role" → content, role.
-    session                     :session                    ;Bind the whole Ring session map to session.
-    cs                          :conversation-store         ; Bind the DI-injected conversation-store component to cs.
-    ws-send!                    :ws-send!                   ;Bind the WebSocket send function to ws-send!.
-    connected-uids              :connected-uids}]           ;Bind the atom of currently connected client IDs to connected-uids.
+  [{{sid :session-id}           :params
+    {:keys [ client-id]}        :params
+    {:strs [content role]}      :form-params
+    session                     :session
+    cs                          :conversation-store
+    ws-send!                    :ws-send!
+    connected-uids              :connected-uids}]
+  ;; This handler does two separate things:
+  ;; 1. immediately return one user row so the page feels responsive
+  ;; 2. start the slower LLM work in a background future
+  ;;
+  ;; The durable writes happen inside `gen-ai-response`, not here. This route is
+  ;; only responsible for the browser interaction pattern.
   (let [session-id (java.util.UUID/fromString sid)
         user-message (or content "")
         preview (subs user-message 0 (min 50 (count user-message)))]
@@ -619,7 +602,7 @@
 
     ;; 3️⃣  Return updated fragment for immediate UX refresh
     (let [msg {:role (or role "user") :content user-message
-               :token-in 0 :token-out 0  :created_at (java.util.Date.)}
+               :prompt_tokens 0 :completion_tokens 0  :created_at (java.util.Date.)}
           row-html (render-row msg)]
 
       (-> row-html
@@ -660,7 +643,7 @@
                                    [(:name solution) nil])
                       (remove (fn [crumb] (nil? (:label crumb)))))
           messages (map db-msg->ui-msg
-                        (sessions/list-messages cs (:session_id session)))
+                        (sessions/list-user-visible-messages cs (:session_id session)))
           model-label (if model
                         (str (:model_family model) " / " (:model_name model))
                         "Not selected")

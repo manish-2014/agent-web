@@ -102,13 +102,18 @@
 ;; ─────────────────────────────────────────────
 ;;  Combined routes
 ;; ─────────────────────────────────────────────
-(def combined-routes
-  (routes
-    ;; ① WebSocket/SSE handshake routes
-    (:ring-handler (:ws-server (app-component)))
-    ;; ② UI + API
-    ui-routes
-    api-routes))
+(defonce ^:private combined-routes*
+  (delay
+    (routes
+      ;; ① WebSocket/SSE handshake routes
+      (:ring-handler (:ws-server (app-component)))
+      ;; ② UI + API
+      ui-routes
+      api-routes)))
+
+(defn combined-routes
+  [req]
+  ((force combined-routes*) req))
 
 ;; ─────────────────────────────────────────────
 ;;  Ring handler stack (exported)
@@ -117,73 +122,78 @@
 
 
 ;; --- agent-web/handler.clj ---------------------------------
-(def app
-  (let [{:keys [workflow-store conversation-store ws-server]} (app-component)
-        {:keys [ring-handler send! connected-uids]} ws-server
-        session-store (ring.middleware.session.memory/memory-store)
+(defonce ^:private app*
+  (delay
+    (let [{:keys [workflow-store conversation-store ws-server]} (app-component)
+          {:keys [ring-handler send! connected-uids]} ws-server
+          session-store (ring.middleware.session.memory/memory-store)
 
-        csrf-error-handler
-        (fn [req]
-          (log/error "CSRF Fail! Params:" (:params req))
-          {:status 403 :body "CSRF Check Failed"})]
-
-    ;; ─────────────────────────────────────────────────────────────
-    ;; 1️⃣ WebSocket Handler (Hit First)
-    ;; ─────────────────────────────────────────────────────────────
-    (let [ws-handler
-          (-> (routes
-                (GET  "/ui/ws"  req (ring-handler req))
-                (POST "/ui/ws"  req (ring-handler req)))
-              ;; Order: Bottom -> Top
-              agent-web.middleware/ensure-client-id
-              (wrap-session {:store session-store})
-              wrap-keyword-params
-              wrap-query-params-only  ;; WS doesn't consume body
-              wrap-cookies)]
+          csrf-error-handler
+          (fn [req]
+            (log/error "CSRF Fail! Params:" (:params req))
+            {:status 403 :body "CSRF Check Failed"})]
 
       ;; ─────────────────────────────────────────────────────────────
-      ;; 2️⃣ UI + API Handler (Hit Last)
+      ;; 1️⃣ WebSocket Handler (Hit First)
       ;; ─────────────────────────────────────────────────────────────
-      (let [ui-api-handler
-            (-> (routes ui-routes api-routes)
-                ;; ▼ 9. Check Cookies
-                wrap-cookies
-
-                ;; ▼ 8. Security Check (Has access to parsed, keywordized params)
-                (wrap-anti-forgery {:error-handler csrf-error-handler
-                                    :read-token agent-web.middleware/get-custom-token})
-
-                ;; ▼ 7. Convert String keys "foo" -> Keywords :foo
-                wrap-keyword-params
-
-                ;; ▼ 6. Parse Body (e.g. form-data) -> Params map
-                wrap-params
-
-                ;; ▼ 5. App Middleware
+      (let [ws-handler
+            (-> (routes
+                  (GET  "/ui/ws"  req (ring-handler req))
+                  (POST "/ui/ws"  req (ring-handler req)))
+                ;; Order: Bottom -> Top
                 agent-web.middleware/ensure-client-id
                 (wrap-session {:store session-store})
-                (wrap-stores workflow-store conversation-store send! connected-uids)
-
-                ;; ▼ 4. JSON Handling
-                (middleware/wrap-json-body {:keywords? true})
-                middleware/wrap-json-response)]
+                wrap-keyword-params
+                wrap-query-params-only  ;; WS doesn't consume body
+                wrap-cookies)]
 
         ;; ─────────────────────────────────────────────────────────────
-        ;; 3️⃣ SSE Handler (Special Case)
+        ;; 2️⃣ UI + API Handler (Hit Last)
         ;; ─────────────────────────────────────────────────────────────
-        (let [sse-handler
-              (-> (routes (GET "/ui/sse/:client-id" [] agent-web.ui.routes/sse-handler))
+        (let [ui-api-handler
+              (-> (routes ui-routes api-routes)
+                  ;; ▼ 9. Check Cookies
+                  wrap-cookies
+
+                  ;; ▼ 8. Security Check (Has access to parsed, keywordized params)
+                  (wrap-anti-forgery {:error-handler csrf-error-handler
+                                      :read-token agent-web.middleware/get-custom-token})
+
+                  ;; ▼ 7. Convert String keys "foo" -> Keywords :foo
+                  wrap-keyword-params
+
+                  ;; ▼ 6. Parse Body (e.g. form-data) -> Params map
+                  wrap-params
+
+                  ;; ▼ 5. App Middleware
                   agent-web.middleware/ensure-client-id
                   (wrap-session {:store session-store})
-                  wrap-keyword-params
-                  wrap-query-params-only
-                  wrap-cookies)]
+                  (wrap-stores workflow-store conversation-store send! connected-uids)
+
+                  ;; ▼ 4. JSON Handling
+                  (middleware/wrap-json-body {:keywords? true})
+                  middleware/wrap-json-response)]
 
           ;; ─────────────────────────────────────────────────────────────
-          ;; 4️⃣ Master Router
+          ;; 3️⃣ SSE Handler (Special Case)
           ;; ─────────────────────────────────────────────────────────────
-          (routes
-            (GET "/" [] (resp/redirect "/ui/"))
-            ws-handler
-            sse-handler
-            ui-api-handler))))))
+          (let [sse-handler
+                (-> (routes (GET "/ui/sse/:client-id" [] agent-web.ui.routes/sse-handler))
+                    agent-web.middleware/ensure-client-id
+                    (wrap-session {:store session-store})
+                    wrap-keyword-params
+                    wrap-query-params-only
+                    wrap-cookies)]
+
+            ;; ─────────────────────────────────────────────────────────────
+            ;; 4️⃣ Master Router
+            ;; ─────────────────────────────────────────────────────────────
+            (routes
+              (GET "/" [] (resp/redirect "/ui/"))
+              ws-handler
+              sse-handler
+              ui-api-handler)))))))
+
+(defn app
+  [req]
+  ((force app*) req))

@@ -1,0 +1,61 @@
+# Copy to config.yaml and point MCP_CONFIG at it (or place beside the jar).
+
+openai:
+  model: gpt-4.1-2025-04-14
+  url: https://api.openai.com/v1/chat/completions
+  context-size: 512000
+  max-tokens: 24576
+
+anthropic:
+  - name: opus
+    model: claude-opus-4-5-20251101
+    url: https://api.anthropic.com/v1/messages
+    anthropic-version: "2023-06-01"
+    context-size: 200000
+    max-tokens: 64000
+  - name: sonnet
+    model: claude-sonnet-4-5-20250929
+    url: https://api.anthropic.com/v1/messages
+    anthropic-version: "2023-06-01"
+    context-size: 200000
+    max-tokens: 64000
+
+deepseek:
+  - name: deepseek-chat
+    model: deepseek-chat
+    url: https://api.deepseek.com
+    context-size: 128000
+    max-tokens: 8000
+
+glm:
+  model: glm-4.6
+  url: https://api.z.ai/api/paas/v4/chat/completions
+  context-size: 200000
+  max-tokens: 96000
+
+codegraph-config:
+  postgres:
+    type: "pgvector"
+    host: "127.0.0.1"
+    port: 5432
+    database: "agentic"
+    user: "agentic_user"
+    password: "replace-me"
+    jdbc-url: "jdbc:postgresql://127.0.0.1:5432/agentic"
+
+  neo4j:
+    type: "neo4j"
+    host: "127.0.0.1"
+    port: 7687
+    user: "neo4j"
+    password: "replace-me"
+    database: "neo4j"
+    bolt-uri: "bolt://127.0.0.1:7687"
+
+  ollama:
+    type: "ollama"
+    host: "127.0.0.1"
+    port: 11434
+    api-path: "/api"
+    model-name: "all-minilm:l6-v2"
+    api-url: "http://127.0.0.1:11434/api"

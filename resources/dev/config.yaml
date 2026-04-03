@@ -52,22 +52,22 @@ codegraph-config:
   postgres:
     type: "pgvector"
     host: "localhost"
-    port: 5433
-    database: "agentic_dev"
-    user: "agentic_dev_user"
-    password: "agentic_dev_pass"
+    port: 5458
+    database: "agentic_test"
+    user: "agentic_test_user"
+    password: "agentic_test_pass"
     # The URL can be constructed from the components, but sometimes an explicit URL is easier
-    jdbc-url: "jdbc:postgresql://localhost:5433/agentic_dev"
+    jdbc-url: "jdbc:postgresql://localhost:5458/agentic_test"
 
   # --- Neo4j Configuration ---
   neo4j:
     type: "neo4j"
     host: "localhost"
-    port: 7688 # Bolt protocol port
+    port: 7788 # Bolt protocol port
     user: "neo4j"
     password: "password"
     database: "neo4j"
-    bolt-uri: "bolt://localhost:7688"
+    bolt-uri: "bolt://localhost:7788"
 
   # --- Ollama/Embedding Configuration ---
   ollama:

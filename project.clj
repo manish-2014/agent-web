@@ -9,7 +9,8 @@
                  [ring/ring-anti-forgery "1.4.0"]
                  [ring/ring-codec "1.3.0"]
                  [agent-conversation-dbtier "0.1.0-SNAPSHOT"]
-                 [org.manishsharan/gen-ai-agent "0.1.0-SNAPSHOT"]
+                 [org.manishsharan/gen-ai-agent "0.1.0-SNAPSHOT"
+                  :exclusions [org.slf4j/slf4j-simple]]
                  [com.stuartsierra/component "1.1.0"]
                  [org.apache.logging.log4j/log4j-api "2.23.1"]
                  [org.apache.logging.log4j/log4j-core "2.23.1"]
@@ -26,5 +27,7 @@
   :plugins [[lein-ring "0.12.5"]]
   ;; ─── Build / run config ──────────────────────────────────
   :main ^:skip-aot agent-web.core      ; ← new entry point
+  :uberjar-name "agent-web-standalone.jar"
+  :profiles {:uberjar {:aot [agent-web.core]}}
 
  )

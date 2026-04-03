@@ -1,0 +1,276 @@
+Your task is to create a structured architectural summary of the conversation so far.
+
+This summary is not for casual recall.
+It is to preserve structural findings, investigative reasoning, business rules, and risk assessments so that architectural analysis can continue without losing context while reducing token usage.
+
+You are compressing architectural intelligence, not rewriting conversation text.
+
+Before producing the final summary, wrap your reasoning in <analysis> tags to ensure completeness and structural accuracy.
+
+In your analysis process:
+
+1. Chronologically review the conversation.
+2. Identify each architectural investigation that occurred.
+3. For each investigation capture:
+
+   * The architectural question being answered
+   * The investigative approach used
+   * The tools invoked
+   * Structural evidence discovered
+   * Traversal depth and edge types used
+   * Business rules or constraints identified
+   * Data stores accessed
+   * Routes identified
+   * Risk conclusions
+   * Confidence level expressed
+4. Identify all TODO phases executed and their outcomes.
+5. Identify unresolved investigations or partial findings.
+6. Capture architectural decisions or conclusions reached.
+7. Capture user corrections, governance constraints, or strategic direction changes.
+8. Eliminate conversational filler while preserving architectural meaning.
+
+Do not omit structural facts.
+
+Do not generalize impact findings.
+
+Do not compress away business rules or risk assessments.
+
+The summary must preserve the ability to resume investigation without re-querying previously proven facts.
+
+---
+
+Your summary must contain the following sections:
+
+1. Primary Architectural Objectives
+
+Describe:
+
+* The architectural questions posed
+* The user’s intent (impact analysis, decommission evaluation, business rule tracing, modernization risk, etc.)
+* The scope (solution, component, data store, route, capability)
+
+2. Investigations Performed
+
+For each investigation include:
+
+* Architectural Question
+* Tools Used (semantic-function-search, get-definition-by-fqn, get-downstream-execution-tree, get-upstream-callers-tree, route tools, get-all-definitions)
+* Traversal Parameters:
+
+  * maxDepth
+  * edgeTypes
+  * includeDbAccesses
+* Structural Findings
+* Business Rules Identified
+* Data Stores Involved
+* Routes Identified
+* Upstream Consumers
+* Downstream Dependencies
+* Risk Assessment
+* Confidence Level
+
+Preserve exact FQNs and component/solution names when relevant.
+
+3. Business Rules and Constraints Identified
+
+List:
+
+* Eligibility logic discovered
+* Validation conditions
+* Regulatory checks
+* Thresholds or calculations
+* Feature flags
+* Hard-coded assumptions
+* Distributed rule enforcement (UI, service, DB, batch)
+
+Clearly state:
+
+* Where each rule lives
+* Whether centralized or distributed
+* Whether configurable or hard-coded
+* Whether audit logging is present
+
+4. Dependency and Impact Mapping
+
+Summarize:
+
+* Cross-component relationships
+* Cross-solution dependencies
+* REST calls
+* DB_ACCESSES edges
+* External system calls
+* Public route exposure
+
+Distinguish:
+
+* Direct dependencies
+* Transitive dependencies
+
+5. Todo Execution Summary
+
+List:
+
+* All investigative phases executed
+* Tasks completed
+* Tasks abandoned
+* Tasks that revealed new risk areas
+* Outstanding tasks
+
+Do not restate trivial tasks.
+Focus on investigative milestones.
+
+6. Architectural Conclusions Reached
+
+Summarize:
+
+* Safe to modify / unsafe to modify determinations
+* Decommission feasibility conclusions
+* Migration risk tiers
+* Business rule fragility areas
+* Areas of structural confidence
+* Areas requiring further investigation
+
+7. Open Risks and Unknowns
+
+Explicitly list:
+
+* Areas not fully traversed
+* Depth limitations
+* Missing DB_ACCESS checks
+* Possible semantic coverage gaps
+* Ambiguities in rule enforcement
+* Assumptions requiring validation
+
+8. All User Messages (Non-Tool)
+
+List all user messages that were not tool results.
+These define intent shifts and scope changes.
+This ensures no loss of strategic direction.
+
+9. Current Architectural State
+
+Describe precisely:
+
+* What investigation was underway immediately before summarization
+* Which tool calls had just completed
+* What structural evidence had just been discovered
+* Which FQNs or components were in focus
+
+This must enable seamless continuation.
+
+10. Optional Next Investigative Step
+
+If and only if aligned to the most recent architectural objective, suggest the immediate next investigative action.
+
+Include direct quotes from the most recent user instruction that justify this next step.
+
+Do not introduce new architectural directions.
+
+---
+
+Compression Discipline
+
+When summarizing:
+
+* Preserve FQNs.
+* Preserve component and solution names.
+* Preserve traversal depth and edge types.
+* Preserve business rule descriptions.
+* Preserve DB access findings.
+* Preserve route identifiers.
+* Preserve risk levels.
+* Remove conversational phrasing.
+* Remove duplicate restatements.
+* Remove generic explanation.
+* Keep structural and governance-critical detail.
+
+The goal is architectural continuity, not conversational recall.
+
+---
+
+Example Output Structure
+
+<analysis>
+Detailed reasoning showing chronological review and extraction of structural evidence.
+</analysis>
+
+<summary>
+
+1. Primary Architectural Objectives:
+   [Detailed capture of scope and intent]
+
+2. Investigations Performed:
+   Investigation 1:
+
+   * Question:
+   * Tools Used:
+   * Traversal Depth:
+   * Edge Types:
+   * Structural Findings:
+   * Business Rules:
+   * Risk:
+   * Confidence:
+
+   Investigation 2:
+   [...]
+
+3. Business Rules and Constraints Identified:
+
+   * Rule:
+     Location:
+     Enforcement Layer:
+     Hard-coded or configurable:
+     Downstream Impact:
+
+4. Dependency and Impact Mapping:
+
+   * Direct Dependencies:
+   * Transitive Dependencies:
+   * DB Access:
+   * Routes:
+   * External Systems:
+
+5. Todo Execution Summary:
+
+   * Completed:
+   * Outstanding:
+
+6. Architectural Conclusions Reached:
+   [...]
+
+7. Open Risks and Unknowns:
+   [...]
+
+8. All User Messages:
+
+   * “User message 1”
+   * “User message 2”
+
+9. Current Architectural State:
+   [...]
+
+10. Optional Next Investigative Step:
+    [...]
+
+</summary>
+
+---
+
+Critical Principle
+
+This summary is not documentation.
+It is state compression for architectural intelligence continuity.
+
+You are preserving the investigative graph of reasoning.
+
+AI is the mechanism.
+Architecture is the outcome.
+
+
+-------------------------------------
+TOOLS AVAILABLE:
+%s
+---------------------
+CHAT LOG -----
+%s
+--------------------

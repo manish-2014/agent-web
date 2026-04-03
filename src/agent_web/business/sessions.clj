@@ -58,7 +58,7 @@
       - :role
       - :content
     optional:
-      - :token-in, :token-out, :created-at, :provider-raw, :latency-ms, etc.
+      - :prompt_tokens, :completion_tokens, :created_at, :meta, etc.
 
   Returns whatever the store returns (often inserted message row/id)."
   [conversation-store session-id {:keys [role] :as message-input}]
@@ -67,23 +67,54 @@
                     {:session-id session-id
                      :message-input message-input})))
 
-  ;; Be defensive about key naming: prefer :session-id, but also provide :session_id
-  ;; in case your dbtier expects snake_case.
-  (let [msg-map (-> message-input
-                    (assoc :session-id session-id)
-                    (assoc :session_id session-id))]
+  ;; Use the table-aligned foreign-key name so the web layer and DB layer use
+  ;; one canonical field name for persisted chat messages.
+  (let [msg-map (assoc message-input :chat_session_id session-id)]
     (log/info "Appending message to session:" session-id "role:" role)
     (conversation/append-message! conversation-store msg-map)))
 
 (defn list-messages
   "List messages for a session via ConversationStore.
-   Optional paging map depends on your impl: {:limit N :cursor \"...\"}."
+   Optional paging map depends on your impl: {:limit N :cursor \"...\"}.
+
+   This is the raw ledger read. Most callers should prefer one of the filtered
+   views below (`list-user-visible-messages` or `list-llm-replay-messages`)."
   ([conversation-store session-id]
    (log/info "Listing messages for session:" session-id)
    (conversation/load-chat-messages conversation-store session-id))
   ([conversation-store session-id paging]
    (log/info "Listing messages for session:" session-id "paging:" (pr-str paging))
    (conversation/load-chat-messages conversation-store session-id paging)))
+
+(defn list-user-visible-messages
+  "Return only the rows that should be rendered in the chat UI.
+
+   This hides internal tool, summary, request, response, and failure rows."
+  [conversation-store session-id]
+  (log/info "Listing user-visible messages for session:" session-id)
+  (conversation/load-user-visible-messages conversation-store session-id))
+
+(defn list-llm-replay-messages
+  "Return the normalized transcript that should be sent back into the LLM on
+   the next multi-turn call.
+
+   This includes tool messages and injected memory/system rows, because those
+   affect what the model should see after a restart."
+  [conversation-store session-id]
+  (log/info "Listing replay messages for session:" session-id)
+  (conversation/load-llm-replay-messages conversation-store session-id))
+
+(defn record-conversation-event
+  "Persist one normalized framework event into the conversation ledger.
+
+   The web layer uses this from the framework `on-event` callback so the DB is
+   the durable record of the conversation, not just the final assistant text."
+  [conversation-store session-id event]
+  (log/debug "Recording conversation event" {:session-id session-id
+                                             :event/type (:event/type event)
+                                             :run/id (:run/id event)
+                                             :event/seq (:event/seq event)})
+  (conversation/record-conversation-event! conversation-store session-id event))
 
 (defn delete-message
   "Delete a message from a session.
